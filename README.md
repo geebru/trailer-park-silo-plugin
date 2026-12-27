@@ -10,6 +10,11 @@ Trailer Park does the work; the plugin only forwards these calls:
 - `POST /api/items/<connection>/<id>/grab`
 - `GET /api/jobs/<id>`
 
+## Requirements
+
+- A running [Trailer Park](https://github.com/geebru/trailer-park) instance that the Silo server can reach.
+  The plugin is only a front end for it.
+
 ## Install
 
 1. Put the Silo and Trailer Park containers on a shared Docker network.
