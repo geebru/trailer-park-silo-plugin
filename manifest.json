@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
-  "supported_platforms": [{ "os": "linux", "arch": "amd64" }],
+  "supported_platforms": [{ "os": "linux", "arch": "amd64" }, { "os": "linux", "arch": "arm64" }],
   "presentation": {
     "display_name": "Trailer Park",
     "summary": "See which movies and shows are missing trailers, grab them, and replace existing ones.",
