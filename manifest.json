@@ -1,0 +1,48 @@
+{
+  "plugin_id": "geebru.trailer-park",
+  "version": "0.2.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "supported_platforms": [{ "os": "linux", "arch": "amd64" }],
+  "presentation": {
+    "display_name": "Trailer Park",
+    "summary": "See which movies and shows are missing trailers, grab them, and replace existing ones.",
+    "publisher_name": "geebru",
+    "license_spdx": "MIT"
+  },
+  "capabilities": [
+    {
+      "type": "http_routes.v1",
+      "id": "trailer-park",
+      "display_name": "Trailer Park",
+      "description": "Admin page for movie and show trailers."
+    }
+  ],
+  "http_routes": [
+    { "id": "page", "method": "GET", "path": "/admin", "access": "admin", "navigable": true, "navigation_label": "Trailer Park", "navigation_kind": "admin" },
+    { "id": "items", "method": "GET", "path": "/api/items", "access": "admin" },
+    { "id": "jobs", "method": "GET", "path": "/api/jobs/*", "access": "admin" },
+    { "id": "grab", "method": "POST", "path": "/api/grab/*", "access": "admin" },
+    { "id": "detail", "method": "GET", "path": "/api/detail/*", "access": "admin" },
+    { "id": "replace", "method": "POST", "path": "/api/replace/*", "access": "admin" },
+    { "id": "force", "method": "POST", "path": "/api/force/*", "access": "admin" }
+  ],
+  "global_config_schema": [
+    {
+      "key": "trailer_park",
+      "title": "Trailer Park server",
+      "json_schema": "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+      "admin_form": {
+        "fields": [
+          {
+            "key": "url",
+            "label": "Trailer Park URL",
+            "description": "As the Silo server reaches it. Leave blank for http://trailer-park:8080.",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "placeholder": "http://trailer-park:8080"
+          }
+        ]
+      }
+    }
+  ]
+}

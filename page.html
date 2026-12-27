@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trailer Park</title>
+<style>
+  :root { color-scheme: dark; --bg:#111214; --line:#2a2c31; --text:#eceef2; --dim:#9a9fa9; --accent:#7aa7ff; --bad:#ff8a80; --ok:#7fd49b; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px; }
+  h1 { font-size:22px; margin:0 0 16px; }
+  a { color:var(--accent); }
+  nav, footer { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button, input { font:inherit; color:inherit; background:#1b1d21; border:1px solid var(--line); border-radius:8px; padding:8px 14px; }
+  button { cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  input { flex:1; min-width:160px; }
+  li { flex-wrap:wrap; }
+  .panel { flex-basis:100%; background:#17181b; border:1px solid var(--line); border-radius:8px; padding:12px; overflow-wrap:anywhere; }
+  .panel > div { margin-bottom:10px; }
+  .panel form { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  ul { list-style:none; margin:16px 0; padding:0; }
+  li { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  small { display:block; color:var(--dim); }
+  small.bad { color:var(--bad); }
+  small.ok { color:var(--ok); }
+  #message { color:var(--dim); margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/admin">&larr; Back to Silo</a></p>
+  <h1>Trailers</h1>
+  <nav aria-label="Trailer status">
+    <button type="button" data-status="missing" aria-pressed="true">Missing</button>
+    <button type="button" data-status="present" aria-pressed="false">Has trailer</button>
+  </nav>
+  <br>
+  <nav>
+    <button type="button" data-type="movie" aria-pressed="true">Movies</button>
+    <button type="button" data-type="series" aria-pressed="false">Shows</button>
+    <input id="q" type="search" placeholder="Search titles" aria-label="Search titles">
+  </nav>
+  <p id="message" role="status"></p>
+  <ul id="list"></ul>
+  <footer>
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <span id="count"></span>
+  </footer>
+</main>
+<script>
+  // The page is served at .../plugins/<id>/admin, so relative URLs stay inside the plugin.
+  const $ = (s) => document.querySelector(s);
+  let type = "movie", view = "missing", page = 1, latest = 0;
+
+  async function api(path, options) {
+    const res = await fetch(path, { credentials: "same-origin", ...options });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) {
+      const message = data?.error?.message
+        || (res.status === 401 ? "Session expired. Open this page again from Silo." : `Request failed (HTTP ${res.status}).`);
+      throw new Error(message);
+    }
+    return data;
+  }
+
+  async function load() {
+    const request = ++latest;
+    $("#message").textContent = "Loading…";
+    try {
+      const query = new URLSearchParams({ type, status: view, page, q: $("#q").value });
+      const data = await api(`api/items?${query}`);
+      if (request !== latest) return;
+      $("#list").replaceChildren(...data.items.map(row));
+      const scanning = data.scan && data.scan.state !== "ready";
+      const problems = (data.errors || []).map((e) => e.message || String(e)).join(" ");
+      $("#message").textContent = problems
+        || (scanning ? "Trailer Park is still scanning. Reload in a moment." : "")
+        || (data.total ? "" : view === "missing" ? "Nothing missing." : "No titles with a trailer.");
+      $("#count").textContent = `${data.total} ${view === "missing" ? "missing" : "with a trailer"}`;
+      $("#prev").disabled = page <= 1;
+      $("#next").disabled = page * data.per_page >= data.total;
+    } catch (e) {
+      if (request !== latest) return;
+      $("#list").replaceChildren();
+      $("#count").textContent = "";
+      $("#prev").disabled = $("#next").disabled = true;
+      $("#message").textContent = e.message;
+    }
+  }
+
+  function make(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function button(text, onclick) {
+    const node = make("button", text);
+    node.type = "button";
+    node.onclick = onclick;
+    return node;
+  }
+
+  const ids = (item) => `${encodeURIComponent(item.connection_id)}/${item.id}`;
+
+  const post = (path, body) => api(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+  });
+
+  function row(item) {
+    const li = make("li");
+    const label = make("div", item.year ? `${item.title} (${item.year})` : item.title);
+    const status = make("small", item.connection_name + (item.name_differs ? " · file name differs" : ""));
+    label.append(status);
+    if (view === "missing") {
+      const grab = button("Grab", async () => {
+        grab.disabled = true;
+        if (await run(`api/grab/${ids(item)}`, {}, status)) grab.textContent = "Done";
+        else grab.disabled = false;
+      });
+      li.append(label, grab);
+      return li;
+    }
+    const panel = make("div", "", "panel");
+    panel.hidden = true;
+    const toggle = button("Details", () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute("aria-expanded", !panel.hidden);
+      if (!panel.hidden && !panel.childElementCount) details(item, panel);
+    });
+    toggle.setAttribute("aria-expanded", "false");
+    li.append(label, toggle, panel);
+    return li;
+  }
+
+  async function details(item, panel, note) {
+    panel.replaceChildren(make("small", "Loading…"));
+    let data;
+    try {
+      data = await api(`api/detail/${ids(item)}`);
+    } catch (e) {
+      panel.replaceChildren(make("small", e.message, "bad"), button("Try again", () => details(item, panel)));
+      return;
+    }
+    const files = data.files.map((file) => {
+      const box = make("div", file.path);
+      const meta = file.metadata;
+      const facts = [`${(file.size / 1048576).toFixed(1)} MB`];
+      if (!file.matches) facts.push("name differs from your template");
+      if (!meta) facts.push("no download info");
+      if (meta?.name) box.append(make("small", meta.name));
+      if (meta?.source) facts.push(`via ${meta.source}`);
+      if (meta?.score != null) facts.push(`score ${meta.score}`);
+      if (meta?.downloaded_at) facts.push(new Date(meta.downloaded_at).toLocaleDateString());
+      box.append(make("small", facts.join(" · ")));
+      if (/^[\w-]{11}$/.test(meta?.youtube_id || "")) {
+        const link = make("a", "Watch on YouTube");
+        link.href = `https://www.youtube.com/watch?v=${meta.youtube_id}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        box.append(link);
+      }
+      return box;
+    });
+
+    const status = make("small", note || "", note ? "ok" : "");
+    status.setAttribute("role", "status");
+    const input = make("input");
+    input.placeholder = "YouTube link or ID";
+    input.setAttribute("aria-label", "YouTube link or ID");
+    const controls = [];
+    const act = async (path, body) => {
+      const what = `This replaces the trailer for ${item.title}. Existing trailer files are deleted once the new one downloads.`;
+      if (!confirm(what)) return;
+      controls.forEach((c) => c.disabled = true);
+      if (await run(path, body, status)) details(item, panel, "Trailer replaced");
+      else controls.forEach((c) => c.disabled = false);
+    };
+    const replace = button("Replace automatically", () => act(`api/replace/${ids(item)}`, {}));
+    const use = make("button", "Use this link");
+    const form = make("form");
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      const video = input.value.trim();
+      if (video) act(`api/force/${ids(item)}`, { video });
+    };
+    form.append(input, use);
+    controls.push(replace, use, input);
+    panel.replaceChildren(...files, replace, form, status);
+  }
+
+  // Starts a job and follows it to the end. Reports on the status line.
+  async function run(path, body, status) {
+    const say = (text, tone) => { status.textContent = text; status.className = tone || ""; };
+    say("Starting…");
+    try {
+      let { job } = await post(path, body);
+      while (job.status === "queued" || job.status === "running") {
+        say(job.status === "queued" ? "Queued…" : "Downloading…");
+        await new Promise((done) => setTimeout(done, 1500));
+        if (!status.isConnected) return false;
+        job = await api(`api/jobs/${encodeURIComponent(job.id)}`);
+      }
+      if (job.status !== "succeeded") throw new Error(job.result?.message || `Download ${job.status}.`);
+      say("Trailer downloaded", "ok");
+      return true;
+    } catch (e) {
+      say(e.message, "bad");
+      return false;
+    }
+  }
+
+  document.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => {
+    view = b.dataset.status; page = 1;
+    document.querySelectorAll("[data-status]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    load();
+  });
+  document.querySelectorAll("[data-type]").forEach((b) => b.onclick = () => {
+    type = b.dataset.type; page = 1;
+    document.querySelectorAll("[data-type]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    load();
+  });
+  let timer;
+  $("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(() => { page = 1; load(); }, 300); };
+  $("#prev").onclick = () => { page--; load(); };
+  $("#next").onclick = () => { page++; load(); };
+  load();
+</script>
+</body>
+</html>
