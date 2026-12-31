@@ -1,4 +1,4 @@
-VERSION ?= 0.2.0
+VERSION ?= 0.3.0
 NAME := trailer-park-silo-plugin
 REPO := https://github.com/geebru/$(NAME)
 LDFLAGS := -s -w -X main.version=$(VERSION)

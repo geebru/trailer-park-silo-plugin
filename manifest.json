@@ -1,6 +1,6 @@
 {
   "plugin_id": "geebru.trailer-park",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "checksum": "__CHECKSUM__",
   "silo_api_version": "v1",
   "supported_platforms": [{ "os": "linux", "arch": "amd64" }, { "os": "linux", "arch": "arm64" }],
@@ -31,7 +31,8 @@
     {
       "key": "trailer_park",
       "title": "Trailer Park server",
-      "json_schema": "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+      "json_schema": "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\"},\"api_token\":{\"type\":\"string\"}},\"additionalProperties\":false}",
+      "destination_fields": ["url"],
       "admin_form": {
         "fields": [
           {
@@ -40,6 +41,13 @@
             "description": "As the Silo server reaches it. Leave blank for http://trailer-park:8080.",
             "control": "ADMIN_FORM_CONTROL_TEXT",
             "placeholder": "http://trailer-park:8080"
+          },
+          {
+            "key": "api_token",
+            "label": "API token",
+            "description": "Only needed if Trailer Park asks Silo to log in. Create one in Trailer Park under Settings → Security.",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
           }
         ]
       }
