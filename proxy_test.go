@@ -214,3 +214,13 @@ func TestManifestNamesAPlatform(t *testing.T) {
 		t.Fatal("manifest needs supported_platforms and a checksum")
 	}
 }
+
+// The page runs on Silo's origin and shows titles and file names from outside,
+// so it must never build HTML from strings.
+func TestPageNeverInsertsHTML(t *testing.T) {
+	for _, unsafe := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"} {
+		if strings.Contains(string(pageHTML), unsafe) {
+			t.Errorf("page.html uses %s", unsafe)
+		}
+	}
+}
