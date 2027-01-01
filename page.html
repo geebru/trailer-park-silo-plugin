@@ -5,55 +5,100 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trailer Park</title>
 <style>
-  :root { color-scheme: dark; --bg:#111214; --line:#2a2c31; --text:#eceef2; --dim:#9a9fa9; --accent:#7aa7ff; --bad:#ff8a80; --ok:#7fd49b; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:24px 16px; }
-  h1 { font-size:22px; margin:0 0 16px; }
-  a { color:var(--accent); }
-  nav, footer { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  button, input { font:inherit; color:inherit; background:#1b1d21; border:1px solid var(--line); border-radius:8px; padding:8px 14px; }
-  button { cursor:pointer; }
+  /* The colors of Silo's default theme, so the page feels like part of Silo. */
+  :root { color-scheme: dark; --bg:#141417; --card:#1c1c20; --popover:#18181c; --muted:#232328; --line:#28282e; --edge:#3a3a42;
+    --text:#e8e8ec; --dim:#a4a4ae; --primary:#e8e8ec; --bad:#ff8a80; --ok:#7fd49b; --warn:#e5b567; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:24px 16px; }
+  a { color:inherit; }
+  .back { color:var(--dim); font-size:13px; font-weight:600; text-decoration:none; }
+  h1 { font-size:28px; line-height:1.15; letter-spacing:-.035em; margin:10px 0 4px; }
+  .sub { color:var(--dim); margin:0 0 18px; }
+  button, input, select { font:inherit; font-weight:600; color:var(--text); border-radius:8px; height:36px; }
+  button { cursor:pointer; background:transparent; border:1px solid var(--edge); padding:0 14px; }
+  button:hover:enabled { background:var(--muted); }
   button:disabled { opacity:.5; cursor:default; }
-  button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
-  input { flex:1; min-width:160px; }
-  li { flex-wrap:wrap; }
-  .panel { flex-basis:100%; background:#17181b; border:1px solid var(--line); border-radius:8px; padding:12px; overflow-wrap:anywhere; }
-  .panel > div { margin-bottom:10px; }
-  .panel form { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-  ul { list-style:none; margin:16px 0; padding:0; }
-  li { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
-  small { display:block; color:var(--dim); }
-  small.bad { color:var(--bad); }
-  small.ok { color:var(--ok); }
-  #message { color:var(--dim); margin-top:16px; }
+  input, select { background:var(--bg); border:1px solid var(--edge); padding:0 12px; font-weight:400; }
+  button.primary { background:var(--primary); border-color:var(--primary); color:var(--bg); }
+  button.primary:hover:enabled { background:#cfcfd4; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+  .bar input { flex:1; min-width:160px; }
+  .tabs { display:inline-flex; background:var(--muted); border-radius:10px; padding:3px; }
+  .tabs button { border:0; height:30px; color:var(--dim); }
+  .tabs button[aria-pressed="true"] { background:var(--bg); color:var(--text); }
+  #message { color:var(--dim); margin:0 0 12px; }
+  #message:empty { display:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  ul { list-style:none; margin:0; padding:0; }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,230px); gap:12px; align-items:center; padding:12px 14px; border-top:1px solid var(--line); }
+  .head { border-top:0; color:var(--dim); font-size:12px; font-weight:700; }
+  .head span:last-child { text-align:right; }
+  .name { font-weight:700; overflow-wrap:anywhere; }
+  .meta { color:var(--dim); font-size:12.5px; }
+  .file { font:12.5px ui-monospace, Consolas, monospace; overflow-wrap:anywhere; }
+  .warn { color:var(--warn); }
+  .bad { color:var(--bad); }
+  .ok { color:var(--ok); }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .actions button { height:32px; padding:0 11px; font-size:13px; }
+  .job { grid-column:1 / -1; font-size:12.5px; }
+  .job:empty { display:none; }
+  footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:12px; color:var(--dim); }
+  footer div { display:flex; gap:6px; }
+  dialog { background:var(--popover); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:20px; width:calc(100% - 32px); max-width:480px; overflow-wrap:anywhere; }
+  dialog::backdrop { background:#0009; }
+  dialog h2 { font-size:17px; margin:0 0 8px; }
+  dialog input { display:block; width:100%; margin-top:12px; }
+  .files > div { margin-top:10px; }
+  .files a { display:block; font-size:12.5px; }
+  .end { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+  @media (max-width:600px) {
+    .row { grid-template-columns:1fr; }
+    .head { display:none; }
+    .actions { justify-content:flex-start; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <p><a href="/admin">&larr; Back to Silo</a></p>
-  <h1>Trailers</h1>
-  <nav aria-label="Trailer status">
-    <button type="button" data-status="missing" aria-pressed="true">Missing</button>
-    <button type="button" data-status="present" aria-pressed="false">Has trailer</button>
-  </nav>
-  <br>
-  <nav>
-    <button type="button" data-type="movie" aria-pressed="true">Movies</button>
-    <button type="button" data-type="series" aria-pressed="false">Shows</button>
+  <a class="back" href="/admin">&larr; Admin</a>
+  <h1>Trailer Park</h1>
+  <p class="sub">Find missing trailers and replace the ones you don't like.</p>
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Library type">
+      <button type="button" data-type="movie" aria-pressed="true">Movies</button>
+      <button type="button" data-type="series" aria-pressed="false">Shows</button>
+    </div>
     <input id="q" type="search" placeholder="Search titles" aria-label="Search titles">
-  </nav>
+    <select id="view" aria-label="Trailer status">
+      <option value="missing">Missing</option>
+      <option value="present">Has trailer</option>
+    </select>
+  </div>
   <p id="message" role="status"></p>
-  <ul id="list"></ul>
+  <div class="card">
+    <div class="row head" aria-hidden="true"><span>Title</span><span>Trailer</span><span>Actions</span></div>
+    <ul id="list"></ul>
+  </div>
   <footer>
-    <button type="button" id="prev">Previous</button>
-    <button type="button" id="next">Next</button>
     <span id="count"></span>
+    <div>
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="next">Next</button>
+    </div>
   </footer>
 </main>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <script>
   // The page is served at .../plugins/<id>/admin, so relative URLs stay inside the plugin.
+  // Titles and file names come from outside Silo, and this page runs on Silo's origin:
+  // only ever show them as text, never as HTML.
   const $ = (s) => document.querySelector(s);
-  let type = "movie", view = "missing", page = 1, latest = 0;
+  let type = "movie", page = 1, latest = 0;
+  // Downloads by title, so their progress survives searching, paging and switching tabs.
+  const jobs = new Map();
 
   async function api(path, options) {
     const res = await fetch(path, { credentials: "same-origin", ...options });
@@ -66,8 +111,31 @@
     return data;
   }
 
+  const ids = (item) => `${encodeURIComponent(item.connection_id)}/${item.id}`;
+
+  const post = (path, body) => api(path, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
+  });
+
+  function make(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function button(text, onclick, className) {
+    const node = make("button", text, className);
+    node.type = "button";
+    node.onclick = onclick;
+    return node;
+  }
+
+  const size = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
+
   async function load() {
     const request = ++latest;
+    const view = $("#view").value;
     $("#message").textContent = "Loading…";
     try {
       const query = new URLSearchParams({ type, status: view, page, q: $("#q").value });
@@ -91,139 +159,162 @@
     }
   }
 
-  function make(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  }
-
-  function button(text, onclick) {
-    const node = make("button", text);
-    node.type = "button";
-    node.onclick = onclick;
-    return node;
-  }
-
-  const ids = (item) => `${encodeURIComponent(item.connection_id)}/${item.id}`;
-
-  const post = (path, body) => api(path, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}),
-  });
-
   function row(item) {
-    const li = make("li");
-    const label = make("div", item.year ? `${item.title} (${item.year})` : item.title);
-    const status = make("small", item.connection_name + (item.name_differs ? " · file name differs" : ""));
-    label.append(status);
-    if (view === "missing") {
-      const grab = button("Grab", async () => {
-        grab.disabled = true;
-        if (await run(`api/grab/${ids(item)}`, {}, status)) grab.textContent = "Done";
-        else grab.disabled = false;
-      });
-      li.append(label, grab);
-      return li;
+    const li = make("li", "", "row");
+    li.dataset.key = ids(item);
+    const title = make("div");
+    title.append(
+      make("div", item.title, "name"),
+      make("div", [item.year, item.connection_name].filter(Boolean).join(" · "), "meta"),
+    );
+
+    const trailer = make("div");
+    const actions = make("div", "", "actions");
+    if ($("#view").value === "missing") {
+      trailer.append(make("div", "No trailer file", "warn"));
+      actions.append(
+        button("Manual", () => manual(item, false)),
+        button("Grab", () => start(item, `api/grab/${ids(item)}`, {}), "primary"),
+      );
+    } else {
+      const meta = make("div", "", "meta");
+      const facts = [];
+      if (item.file_count > 1) facts.push(`${item.file_count} files`);
+      else if (item.total_size) facts.push(size(item.total_size));
+      meta.textContent = facts.join(" · ");
+      if (item.name_differs) meta.append(make("span", `${facts.length ? " · " : ""}File name differs`, "warn"));
+      trailer.append(make("div", (item.primary_file || "").replace(/^trailers\//i, ""), "file"), meta);
+      actions.append(
+        button("Files", () => files(item)),
+        button("Manual", () => manual(item, true)),
+        button("Replace", () => replace(item)),
+      );
     }
-    const panel = make("div", "", "panel");
-    panel.hidden = true;
-    const toggle = button("Details", () => {
-      panel.hidden = !panel.hidden;
-      toggle.setAttribute("aria-expanded", !panel.hidden);
-      if (!panel.hidden && !panel.childElementCount) details(item, panel);
-    });
-    toggle.setAttribute("aria-expanded", "false");
-    li.append(label, toggle, panel);
+
+    const status = make("div", "", "job");
+    status.setAttribute("role", "status");
+    li.append(title, trailer, actions, status);
+    paint(li);
     return li;
   }
 
-  async function details(item, panel, note) {
-    panel.replaceChildren(make("small", "Loading…"));
-    let data;
-    try {
-      data = await api(`api/detail/${ids(item)}`);
-    } catch (e) {
-      panel.replaceChildren(make("small", e.message, "bad"), button("Try again", () => details(item, panel)));
-      return;
-    }
-    const files = data.files.map((file) => {
-      const box = make("div", file.path);
-      const meta = file.metadata;
-      const facts = [`${(file.size / 1048576).toFixed(1)} MB`];
-      if (!file.matches) facts.push("name differs from your template");
-      if (!meta) facts.push("no download info");
-      if (meta?.name) box.append(make("small", meta.name));
-      if (meta?.source) facts.push(`via ${meta.source}`);
-      if (meta?.score != null) facts.push(`score ${meta.score}`);
-      if (meta?.downloaded_at) facts.push(new Date(meta.downloaded_at).toLocaleDateString());
-      box.append(make("small", facts.join(" · ")));
-      if (/^[\w-]{11}$/.test(meta?.youtube_id || "")) {
-        const link = make("a", "Watch on YouTube");
-        link.href = `https://www.youtube.com/watch?v=${meta.youtube_id}`;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        box.append(link);
-      }
-      return box;
-    });
+  // Shows a title's download, if it has one, on its row.
+  function paint(li) {
+    const job = jobs.get(li.dataset.key);
+    if (!job) return;
+    const status = li.querySelector(".job");
+    status.textContent = job.text;
+    status.className = `job ${job.tone}`;
+    li.querySelectorAll(".actions button").forEach((b) => b.disabled = job.running);
+  }
 
-    const status = make("small", note || "", note ? "ok" : "");
-    status.setAttribute("role", "status");
+  // Starts a download and follows it to the end.
+  async function start(item, path, body) {
+    const key = ids(item);
+    if (jobs.get(key)?.running) return;
+    const say = (text, tone, running) => {
+      jobs.set(key, { text, tone, running });
+      document.querySelectorAll("#list > li").forEach((li) => { if (li.dataset.key === key) paint(li); });
+    };
+    say("Starting…", "", true);
+    try {
+      let { job } = await post(path, body);
+      while (job.status === "queued" || job.status === "running") {
+        say(job.status === "queued" ? "Queued…" : "Downloading…", "", true);
+        await new Promise((done) => setTimeout(done, 1500));
+        job = await api(`api/jobs/${encodeURIComponent(job.id)}`);
+      }
+      if (job.status !== "succeeded") throw new Error(job.result?.message || `Download ${job.status}.`);
+      say("Trailer downloaded", "ok", false);
+      // Show the new file name and size.
+      if ($("#view").value === "present") load();
+    } catch (e) {
+      say(e.message, "bad", false);
+    }
+  }
+
+  function open(title, ...content) {
+    const heading = make("h2", title);
+    heading.id = "dialog-title";
+    $("#dialog").replaceChildren(heading, ...content);
+    $("#dialog").showModal();
+  }
+
+  const close = () => $("#dialog").close();
+
+  function end(...buttons) {
+    const node = make("div", "", "end");
+    node.append(...buttons);
+    return node;
+  }
+
+  const warning = (item) => `${item.title}: existing trailer files are deleted once the new one downloads.`;
+
+  function replace(item) {
+    open("Replace this trailer?", make("div", warning(item), "meta"), end(
+      button("Cancel", close),
+      button("Replace", () => { close(); start(item, `api/replace/${ids(item)}`, {}); }, "primary"),
+    ));
+  }
+
+  function manual(item, replaces) {
     const input = make("input");
     input.placeholder = "YouTube link or ID";
     input.setAttribute("aria-label", "YouTube link or ID");
-    const controls = [];
-    const act = async (path, body) => {
-      const what = `This replaces the trailer for ${item.title}. Existing trailer files are deleted once the new one downloads.`;
-      if (!confirm(what)) return;
-      controls.forEach((c) => c.disabled = true);
-      if (await run(path, body, status)) details(item, panel, "Trailer replaced");
-      else controls.forEach((c) => c.disabled = false);
-    };
-    const replace = button("Replace automatically", () => act(`api/replace/${ids(item)}`, {}));
-    const use = make("button", "Use this link");
+    input.required = true;
+    const submit = make("button", "Download", "primary");
     const form = make("form");
     form.onsubmit = (event) => {
       event.preventDefault();
       const video = input.value.trim();
-      if (video) act(`api/force/${ids(item)}`, { video });
+      if (!video) return;
+      close();
+      start(item, `api/force/${ids(item)}`, { video });
     };
-    form.append(input, use);
-    controls.push(replace, use, input);
-    panel.replaceChildren(...files, replace, form, status);
+    form.append(make("div", replaces ? warning(item) : item.title, "meta"), input, end(button("Cancel", close), submit));
+    open("Use a specific video", form);
   }
 
-  // Starts a job and follows it to the end. Reports on the status line.
-  async function run(path, body, status) {
-    const say = (text, tone) => { status.textContent = text; status.className = tone || ""; };
-    say("Starting…");
+  async function files(item) {
+    const body = make("div", "", "files");
+    body.append(make("div", "Loading…", "meta"));
+    open(item.title, body, end(button("Close", close, "primary")));
     try {
-      let { job } = await post(path, body);
-      while (job.status === "queued" || job.status === "running") {
-        say(job.status === "queued" ? "Queued…" : "Downloading…");
-        await new Promise((done) => setTimeout(done, 1500));
-        if (!status.isConnected) return false;
-        job = await api(`api/jobs/${encodeURIComponent(job.id)}`);
-      }
-      if (job.status !== "succeeded") throw new Error(job.result?.message || `Download ${job.status}.`);
-      say("Trailer downloaded", "ok");
-      return true;
+      const data = await api(`api/detail/${ids(item)}`);
+      body.replaceChildren(...data.files.map(file));
     } catch (e) {
-      say(e.message, "bad");
-      return false;
+      body.replaceChildren(make("div", e.message, "bad"));
     }
   }
 
-  document.querySelectorAll("[data-status]").forEach((b) => b.onclick = () => {
-    view = b.dataset.status; page = 1;
-    document.querySelectorAll("[data-status]").forEach((o) => o.setAttribute("aria-pressed", o === b));
-    load();
-  });
+  function file(entry) {
+    const box = make("div");
+    const meta = entry.metadata;
+    const facts = [size(entry.size)];
+    if (!entry.matches) facts.push("name differs from your template");
+    if (!meta) facts.push("no download info");
+    if (meta?.source) facts.push(`via ${meta.source}`);
+    if (meta?.score != null) facts.push(`score ${meta.score}`);
+    if (meta?.downloaded_at) facts.push(new Date(meta.downloaded_at).toLocaleDateString());
+    box.append(make("div", entry.path, "file"));
+    if (meta?.name) box.append(make("div", meta.name, "meta"));
+    box.append(make("div", facts.join(" · "), "meta"));
+    if (/^[\w-]{11}$/.test(meta?.youtube_id || "")) {
+      const link = make("a", "Watch on YouTube");
+      link.href = `https://www.youtube.com/watch?v=${meta.youtube_id}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      box.append(link);
+    }
+    return box;
+  }
+
   document.querySelectorAll("[data-type]").forEach((b) => b.onclick = () => {
     type = b.dataset.type; page = 1;
     document.querySelectorAll("[data-type]").forEach((o) => o.setAttribute("aria-pressed", o === b));
     load();
   });
+  $("#view").onchange = () => { page = 1; load(); };
   let timer;
   $("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(() => { page = 1; load(); }, 300); };
   $("#prev").onclick = () => { page--; load(); };
