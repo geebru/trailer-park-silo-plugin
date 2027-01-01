@@ -24,10 +24,28 @@ Trailer Park does the work; the plugin only forwards these calls:
 
 3. Install **Trailer Park** from the catalog and enable it.
 4. Open the plugin's settings if Trailer Park is not at `http://trailer-park:8080`.
-5. Open **Trailer Park** from the plugin's menu, or under Plugin apps in the admin sidebar.
+5. If Trailer Park has a password set, [add an API token](#trailer-park-with-a-login).
+6. Open **Trailer Park** from the plugin's menu, or under Plugin apps in the admin sidebar.
 
 To install by hand instead, download the binary for your server from the latest
 release and upload it on the plugin admin page.
+
+## Trailer Park with a login
+
+Login is optional in Trailer Park (0.13.0 and later). With it off, leave the token blank.
+
+With a password set:
+
+1. In Trailer Park, open **Settings → Security** and generate an API token. It is shown
+   only once. A token set as `API_TOKEN` in Trailer Park's environment works too.
+2. In Silo, enter it as **API token** in the plugin's settings.
+
+The plugin never needs the password. No token is needed if Trailer Park is set to skip
+login for the local network and counts Silo's direct requests as local.
+
+If you change the Trailer Park URL, enter the token again. Over plain `http` the token is
+not encrypted on the way, so use `https` if the traffic leaves a network you trust. A
+request carrying the token over `http` also ignores any `HTTP_PROXY` set for Silo.
 
 ## Release
 

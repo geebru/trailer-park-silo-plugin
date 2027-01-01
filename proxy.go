@@ -33,15 +33,20 @@ type proxy struct {
 	pluginv1.UnimplementedHttpRoutesServer
 	client *http.Client
 
-	mu   sync.RWMutex
-	base string
+	mu    sync.RWMutex
+	base  string
+	token string // secret: only ever sent to base
 }
 
 func newProxy() *proxy {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = proxyFor
 	return &proxy{
 		base: defaultURL,
 		client: &http.Client{
-			Timeout: 20 * time.Second,
+			Transport: transport,
+			Timeout:   20 * time.Second,
+			// A redirect is not followed, so the token stays with the configured URL.
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
@@ -49,8 +54,17 @@ func newProxy() *proxy {
 	}
 }
 
+// proxyFor follows the environment's proxy settings, except that a token is not
+// sent over plain HTTP through a proxy, which could read it.
+func proxyFor(req *http.Request) (*url.URL, error) {
+	if req.URL.Scheme == "http" && req.Header.Get("Authorization") != "" {
+		return nil, nil
+	}
+	return http.ProxyFromEnvironment(req)
+}
+
 func (p *proxy) configure(entries []*pluginv1.ConfigEntry) error {
-	base := defaultURL
+	base, token := defaultURL, ""
 	for _, e := range entries {
 		if e.GetKey() != "trailer_park" {
 			continue
@@ -58,15 +72,17 @@ func (p *proxy) configure(entries []*pluginv1.ConfigEntry) error {
 		if v := strings.TrimSpace(e.GetValue().GetFields()["url"].GetStringValue()); v != "" {
 			base = strings.TrimRight(v, "/")
 		}
+		token = strings.TrimSpace(e.GetValue().GetFields()["api_token"].GetStringValue())
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.base = base
+	p.base, p.token = base, token
 	return nil
 }
 
 // Handle serves the page and forwards the calls it makes. Anything not
-// listed here never reaches Trailer Park, which has no login of its own.
+// listed here never reaches Trailer Park: its login is optional, and the API
+// token used when it is on opens the whole API.
 func (p *proxy) Handle(ctx context.Context, req *pluginv1.HandleHTTPRequest) (*pluginv1.HandleHTTPResponse, error) {
 	// Silo already enforces "admin" on every route; this is a second check.
 	if viewer, ok := httproute.ViewerOf(req); !ok || !viewer.Admin {
@@ -151,7 +167,7 @@ func (p *proxy) items(ctx context.Context, req *pluginv1.HandleHTTPRequest) *plu
 
 func (p *proxy) forward(ctx context.Context, method, path, body string) *pluginv1.HandleHTTPResponse {
 	p.mu.RLock()
-	base := p.base
+	base, token := p.base, p.token
 	p.mu.RUnlock()
 
 	req, err := http.NewRequestWithContext(ctx, method, base+path, strings.NewReader(body))
@@ -161,11 +177,19 @@ func (p *proxy) forward(ctx context.Context, method, path, body string) *pluginv
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	res, err := p.client.Do(req)
 	if err != nil {
 		return fail(http.StatusBadGateway, fmt.Sprintf("Could not reach Trailer Park at %s.", req.URL.Host))
 	}
 	defer res.Body.Close()
+	// Not passed on as a 401, which the page would read as its Silo session ending.
+	if res.StatusCode == http.StatusUnauthorized {
+		return fail(http.StatusBadGateway, "Trailer Park needs a valid API token. Set or update it in the plugin settings. "+
+			"Create one in Trailer Park under Settings → Security.")
+	}
 
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxResponse+1))
 	if err != nil || len(data) > maxResponse || !json.Valid(data) {
