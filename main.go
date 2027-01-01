@@ -18,7 +18,7 @@ var manifestJSON []byte
 var pageHTML []byte
 
 // version is overridden at build time with -ldflags "-X main.version=1.2.3".
-var version = "0.2.0" // x-release-please-version
+var version = "0.3.0" // x-release-please-version
 
 func main() {
 	p := newProxy()
