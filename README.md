@@ -69,3 +69,7 @@ approve pull requests** turned on. CI does not start by itself on the release PR
 
     make test
     make build        # dist/trailer-park-silo-plugin-linux-amd64
+
+## License
+
+[MIT](LICENSE)
