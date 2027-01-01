@@ -31,11 +31,21 @@ release and upload it on the plugin admin page.
 
 ## Release
 
-    git tag v0.3.0
-    git push origin v0.3.0
+[release-please](https://github.com/googleapis/release-please) handles releases; there is
+nothing to tag or upload by hand.
 
-GitHub Actions tests, builds amd64 and arm64, and publishes the release. The tag sets
-the plugin's version.
+1. Merge changes into `main` with Conventional Commit titles. `fix:` makes a patch release
+   and `feat:` a minor one.
+2. release-please opens a release PR with the next version and changelog, and keeps it up
+   to date.
+3. Merge that PR. GitHub Actions tags it, tests, builds amd64 and arm64, and publishes the
+   release.
+
+If the build fails, the release stays a draft and Silo keeps serving the previous one.
+Re-run the failed job to finish it.
+
+The repository needs **Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests** turned on. CI does not start by itself on the release PR.
 
 ## Build locally
 

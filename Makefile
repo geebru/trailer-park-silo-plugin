@@ -1,4 +1,6 @@
+# x-release-please-start-version
 VERSION ?= 0.2.0
+# x-release-please-end
 NAME := trailer-park-silo-plugin
 REPO := https://github.com/geebru/$(NAME)
 LDFLAGS := -s -w -X main.version=$(VERSION)
