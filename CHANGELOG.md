@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/geebru/trailer-park-silo-plugin/compare/v0.4.0...v0.5.0) (2027-01-02)
+
+
+### Features
+
+* match Trailer Park's trailer rows and show language ([#8](https://github.com/geebru/trailer-park-silo-plugin/issues/8)) ([997fc58](https://github.com/geebru/trailer-park-silo-plugin/commit/997fc58b1249c8f15b6f113636089d4d1aea43cc))
+
 ## [0.4.0](https://github.com/geebru/trailer-park-silo-plugin/compare/v0.3.0...v0.4.0) (2027-01-01)
 
 
