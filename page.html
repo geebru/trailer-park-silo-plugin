@@ -21,6 +21,10 @@
   button:hover:enabled { background:var(--muted); }
   button:disabled { opacity:.5; cursor:default; }
   input, select { background:var(--bg); border:1px solid var(--edge); padding:0 12px; font-weight:400; }
+  /* The browser's own arrow sits against the edge, so draw one with room around it. */
+  select { appearance:none; padding-right:36px; background-repeat:no-repeat; background-size:5px 5px; background-position:right 17px center, right 12px center;
+    background-image:linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%); }
+  @media (forced-colors:active) { select { appearance:auto; padding-right:12px; } }
   button.primary { background:var(--primary); border-color:var(--primary); color:var(--bg); }
   button.primary:hover:enabled { background:#cfcfd4; }
   .bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
@@ -38,6 +42,11 @@
   .name { font-weight:700; overflow-wrap:anywhere; }
   .meta { color:var(--dim); font-size:12.5px; }
   .file { font:12.5px ui-monospace, Consolas, monospace; overflow-wrap:anywhere; }
+  .details { color:var(--dim); font-size:12px; line-height:16px; }
+  .details > span:not(.warn) { font-family:ui-monospace, Consolas, monospace; }
+  .details > * + *::before { content:"·"; margin-inline:6px; color:var(--dim); }
+  .details .warn { font-weight:500; }
+  .details svg { width:14px; height:14px; margin-right:6px; vertical-align:-2px; fill:currentColor; }
   .warn { color:var(--warn); }
   .bad { color:var(--bad); }
   .ok { color:var(--ok); }
@@ -96,6 +105,8 @@
   // Titles and file names come from outside Silo, and this page runs on Silo's origin:
   // only ever show them as text, never as HTML.
   const $ = (s) => document.querySelector(s);
+  // Font Awesome Free "triangle-exclamation" (CC BY 4.0), as Trailer Park draws it.
+  const WARNING_PATH = "M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z";
   let type = "movie", page = 1, latest = 0;
   // Downloads by title, so their progress survives searching, paging and switching tabs.
   const jobs = new Map();
@@ -132,6 +143,43 @@
   }
 
   const size = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
+
+  const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+  // Trailer Park uses TMDB's codes, which have "cn" for Cantonese.
+  const language = (code) => (code === "cn" ? "Cantonese" : languageNames.of(code));
+
+  function warningIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 512 512");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", WARNING_PATH);
+    svg.append(path);
+    return svg;
+  }
+
+  // Facts first, then everything worth checking behind a single warning icon, as on
+  // Trailer Park's own Trailers page. Older versions send no language: it is left out.
+  function details(item) {
+    const facts = [
+      item.file_count === 1 && item.total_size ? size(item.total_size) : null,
+      item.language_match === true ? language(item.language) : null,
+    ].filter(Boolean);
+    const warnings = [
+      item.language_match === false ? language(item.language) : null,
+      item.file_count > 1 ? `${item.file_count} files` : null,
+      item.name_differs ? "Name mismatch" : null,
+    ].filter(Boolean);
+    const node = make("div", "", "details");
+    node.append(...facts.map((text) => make("span", text)));
+    if (warnings.length) {
+      const group = make("span", "", "warn");
+      group.append(warningIcon(), warnings.join(" · "));
+      node.append(group);
+    }
+    return node;
+  }
 
   async function load() {
     const request = ++latest;
@@ -177,13 +225,7 @@
         button("Grab", () => start(item, `api/grab/${ids(item)}`, {}), "primary"),
       );
     } else {
-      const meta = make("div", "", "meta");
-      const facts = [];
-      if (item.file_count > 1) facts.push(`${item.file_count} files`);
-      else if (item.total_size) facts.push(size(item.total_size));
-      meta.textContent = facts.join(" · ");
-      if (item.name_differs) meta.append(make("span", `${facts.length ? " · " : ""}File name differs`, "warn"));
-      trailer.append(make("div", (item.primary_file || "").replace(/^trailers\//i, ""), "file"), meta);
+      trailer.append(details(item));
       actions.append(
         button("Files", () => files(item)),
         button("Manual", () => manual(item, true)),
@@ -291,12 +333,14 @@
     const box = make("div");
     const meta = entry.metadata;
     const facts = [size(entry.size)];
-    if (!entry.matches) facts.push("name differs from your template");
+    if (!entry.matches) facts.push("name mismatch");
     if (!meta) facts.push("no download info");
     if (meta?.source) facts.push(`via ${meta.source}`);
     if (meta?.score != null) facts.push(`score ${meta.score}`);
     if (meta?.downloaded_at) facts.push(new Date(meta.downloaded_at).toLocaleDateString());
     box.append(make("div", entry.path, "file"));
+    // The name Rename in Trailer Park would give it.
+    if (entry.rename_to) box.append(make("div", `→ ${entry.rename_to}`, "file meta"));
     if (meta?.name) box.append(make("div", meta.name, "meta"));
     box.append(make("div", facts.join(" · "), "meta"));
     if (/^[\w-]{11}$/.test(meta?.youtube_id || "")) {
