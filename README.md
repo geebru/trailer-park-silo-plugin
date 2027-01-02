@@ -2,6 +2,10 @@
 
 An admin page in Silo that lists movies and shows without a trailer and grabs them, and
 shows details for existing trailers so you can replace them.
+
+Each trailer's row shows its size, and flags a name mismatch or several files. With a
+preferred language set in Trailer Park (1.1.0 and later), it shows the trailer's language
+too, with a warning when it is not yours.
 Trailer Park does the work; the plugin only forwards these calls:
 
 - `GET /api/items?status=missing|present`
